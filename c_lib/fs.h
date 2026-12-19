@@ -13,6 +13,8 @@ typedef struct {
     char data[DATA_SIZE];
     size_t size;
     int used;
+    int is_directory;
+    int parent;
 } File;
 
 static File files[MAX_FILES];

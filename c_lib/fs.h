@@ -8,12 +8,19 @@
 #define FS_MAGIC 0x57484541
 #define FS_SECTORS ((sizeof(files) + 511) / 512)
 
+typedef enum {
+    DIRECTORY,
+    FILE
+} FileType;
+
 typedef struct {
     char name[NAME_SIZE];
     char data[DATA_SIZE];
     size_t size;
     int used;
-    int is_directory;
+    FileType type;
+    uint32_t child_count;
+    int children[MAX_FILES];
     int parent;
 } File;
 

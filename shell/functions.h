@@ -3,6 +3,7 @@
 
 #include "../c_lib/user_syscall.h"
 #include <stddef.h>
+#include "../c_lib/fs.h"
 
 void help(const char *args) {
     sys_print("Available commands:\n");
@@ -14,6 +15,7 @@ void help(const char *args) {
     sys_print("write <filename> <text> - Create or replace a file's contents\n");
     sys_print("rm <filename> - Remove a file\n");
     sys_print("echo <text> - Print text\n");
+    sys_print("mkdir <dirname> - Create a new directory\n");
 }
 
 void exit(const char *args) {
@@ -31,7 +33,7 @@ void touch(const char *filename) {
         return;
     }
 
-    int result = sys_fs_create(filename);
+    int result = sys_fs_create(filename, FILE, -1);
     if (result == -2) {
         sys_print("File changed in memory, but saving to disk failed\n");
     } else if (result == 0) {
@@ -138,5 +140,26 @@ void rm(const char *filename) {
 void echo(const char *text) {
     if (text != NULL) sys_print(text);
     sys_print("\n");
+}
+
+void mkdir(const char *dirname) {
+    if (dirname == NULL) {
+        sys_print("Usage: mkdir <dirname>\n");
+        return;
+    }
+
+    int result = sys_fs_create(dirname, DIRECTORY, -1);
+
+    if (result == -2) {
+        sys_print("Directory changed in memory, but saving to disk failed\n");
+    } else if (result == 0) {
+        sys_print("Created directory: ");
+        sys_print(dirname);
+        sys_print("\n");
+    } else {
+        sys_print("Failed to create directory: ");
+        sys_print(dirname);
+        sys_print("\n");
+    }
 }
 #endif

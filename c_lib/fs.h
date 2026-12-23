@@ -45,10 +45,8 @@ File *fs_find(const char *name) {
     return NULL;
 }
 
-File *fs_create(const char *name) {
-    if (name == NULL || name[0] == '\0' || fs_find(name) != NULL) {
-        return NULL;
-    }
+File *fs_create(const char *name, FileType type, int parent) {
+    if (name == NULL || name[0] == '\0' || fs_find(name) != NULL || parent < 0 || parent >= MAX_FILES || !files[parent].used || files[parent].type != DIRECTORY) return NULL;
 
     size_t length = 0;
     while (name[length] != '\0') {
@@ -64,6 +62,8 @@ File *fs_create(const char *name) {
             files[i].data[0] = '\0';
             files[i].size = 0;
             files[i].used = 1;
+            files[i].type = type;
+            files[i].parent = parent;
             return &files[i];
         }
     }

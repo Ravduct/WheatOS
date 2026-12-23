@@ -3,6 +3,7 @@
 
 #include <stdint.h>
 #include "fs_api.h"
+#include "fs.h"
 
 static inline void sys_print(const char *s) {
     __asm__ volatile ("int $0x80" : : "a"(1), "b"(s) : "memory");
@@ -33,8 +34,9 @@ static inline int sys_fs_save(void) {
     return sys_fs_call(5, 0);
 }
 
-static inline int sys_fs_create(const char *name) {
-    return sys_fs_call(6, name);
+static inline int sys_fs_create(const char *name, FileType type, int parent) {
+    fs_create_request request = {name, type, parent};
+    return sys_fs_call(6, &request);
 }
 
 static inline int sys_fs_write(const char *name, const char *text) {

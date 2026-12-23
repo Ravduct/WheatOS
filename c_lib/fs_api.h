@@ -10,4 +10,10 @@ typedef struct {
     const char *text;
 } fs_write_request;
 
+typedef struct {
+    const char *name;
+    int type;
+    int parent;
+} fs_create_request;
+
 #endif

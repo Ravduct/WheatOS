@@ -50,7 +50,7 @@ uint64_t syscall_handler_c(uint64_t num, uint64_t arg) {
     case 5:
         return fs_save() == 0 ? 0 : (uint64_t)-2;
     case 6:
-        if (!user_string_ok(arg) || fs_create((const char *)arg) == NULL) {
+        if (!user_string_ok(arg) || fs_create((const char *)arg, FILE, -1) == NULL) {
             return (uint64_t)-1;
         }
         return fs_save() == 0 ? 0 : (uint64_t)-2;
@@ -66,7 +66,7 @@ uint64_t syscall_handler_c(uint64_t num, uint64_t arg) {
             if (++length >= DATA_SIZE) return (uint64_t)-1;
         }
         File *file = fs_find(request.name);
-        if (file == NULL) file = fs_create(request.name);
+        if (file == NULL) file = fs_create(request.name, FILE, -1);
         if (file == NULL || fs_write(file, request.text, length) != 0) {
             return (uint64_t)-1;
         }

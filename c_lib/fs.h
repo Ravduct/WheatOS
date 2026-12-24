@@ -101,8 +101,8 @@ int fs_write(File *file, const char *data, size_t size) {
 
 int fs_remove(const char *name) {
     File *file = fs_find(name);
-    File *parent = files[file->parent];
-    if (file == NULL) return -1;
+    if (file == NULL || file->name == "root\0") return -1;
+    File *parent = &files[file->parent];
 
     for (size_t i = 0; i < parent->child_count; i++) {
         if (parent->children[i] == (file - files)) {

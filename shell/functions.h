@@ -3,7 +3,7 @@
 
 #include "../c_lib/user_syscall.h"
 #include <stddef.h>
-#include "../c_lib/fs.h"
+extern int cwd; // Current working directory index, starting at root (index 0)
 
 void help(const char *args) {
     sys_print("Available commands:\n");
@@ -24,7 +24,7 @@ void exit(const char *args) {
 }
 
 void ls(const char *args) {
-    sys_fs_list();
+    sys_fs_list(cwd);
 }
 
 void touch(const char *filename) {
@@ -33,7 +33,7 @@ void touch(const char *filename) {
         return;
     }
 
-    int result = sys_fs_create(filename, FILE, -1);
+    int result = sys_fs_create(filename, FILE, cwd);
     if (result == -2) {
         sys_print("File changed in memory, but saving to disk failed\n");
     } else if (result == 0) {
@@ -148,7 +148,7 @@ void mkdir(const char *dirname) {
         return;
     }
 
-    int result = sys_fs_create(dirname, DIRECTORY, -1);
+    int result = sys_fs_create((dirname), DIRECTORY, cwd);
 
     if (result == -2) {
         sys_print("Directory changed in memory, but saving to disk failed\n");

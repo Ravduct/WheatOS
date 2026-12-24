@@ -48,8 +48,8 @@ static inline int sys_fs_remove(const char *name) {
     return sys_fs_call(8, name);
 }
 
-static inline int sys_fs_list(void) {
-    return sys_fs_call(9, 0);
+static inline int sys_fs_list(int cwd) {
+    return sys_fs_call(9, (const void *)(uintptr_t)cwd);
 }
 
 static inline int sys_fs_cat(const char *name) {

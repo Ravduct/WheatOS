@@ -12,6 +12,7 @@
 
 extern uint64_t user_code_base;
 extern uint64_t user_stack_base;
+extern int cwd;
 
 static int user_addr_ok(uint64_t addr) {
     if (user_code_base && addr >= user_code_base && addr < user_code_base + page_size) {
@@ -50,7 +51,12 @@ uint64_t syscall_handler_c(uint64_t num, uint64_t arg) {
     case 5:
         return fs_save() == 0 ? 0 : (uint64_t)-2;
     case 6:
-        if (!user_string_ok(arg) || fs_create((const char *)arg, FILE, -1) == NULL) {
+        for (size_t i = 0; i < sizeof(fs_create_request); i++) {
+            if (arg + i < arg || !user_addr_ok(arg + i)) return (uint64_t)-1;
+        }
+        fs_create_request request = *(const fs_create_request *)arg;
+
+        if (!user_string_ok((uint64_t)request.name) || fs_create(request.name, request.type, request.parent) == NULL) {
             return (uint64_t)-1;
         }
         return fs_save() == 0 ? 0 : (uint64_t)-2;
@@ -66,7 +72,7 @@ uint64_t syscall_handler_c(uint64_t num, uint64_t arg) {
             if (++length >= DATA_SIZE) return (uint64_t)-1;
         }
         File *file = fs_find(request.name);
-        if (file == NULL) file = fs_create(request.name, FILE, -1);
+        if (file == NULL) file = fs_create(request.name, FILE, 0);
         if (file == NULL || fs_write(file, request.text, length) != 0) {
             return (uint64_t)-1;
         }
@@ -78,11 +84,10 @@ uint64_t syscall_handler_c(uint64_t num, uint64_t arg) {
         }
         return fs_save() == 0 ? 0 : (uint64_t)-2;
     case 9:
-        for (size_t i = 0; i < MAX_FILES; i++) {
-            if (files[i].used) {
-                print(files[i].name);
-                print("\n");
-            }
+        for (size_t i = 0; i < files[arg].child_count; i++) {
+            print(files[files[arg].children[i]].name);
+            if (files[files[arg].children[i]].type == DIRECTORY) print("/");
+            print("\n");
         }
         return 0;
     case 10: {

@@ -30,6 +30,7 @@ static command_func find_command(const command_entry *command_list, size_t list_
     return NULL;
 
 }
+int cwd = 0; // Current working directory index, starting at root (index 0)
 
 void shell() {
     const command_entry command_list[] = {
@@ -46,6 +47,7 @@ void shell() {
 
     sys_print("Welcome to WheatOS!\n");
     while (1) {
+        sys_print(files[cwd].name);
         sys_print("> ");
         char command[80];
         unsigned int length = 0;

@@ -24,7 +24,14 @@ typedef struct {
     int parent;
 } File;
 
-static File files[MAX_FILES];
+static File files[MAX_FILES] = {
+    [0] = {
+        .name = "root\0",
+        .used = 1,
+        .type = DIRECTORY,
+        .parent = -1
+    }
+};
 
 static int same_name(const char *a, const char *b) {
     while (*a && *b && *a == *b) {
@@ -36,6 +43,7 @@ static int same_name(const char *a, const char *b) {
 
 File *fs_find(const char *name) {
     if (name == NULL) return NULL;
+    // add the parent later
 
     for (size_t i = 0; i < MAX_FILES; i++) {
         if (files[i].used && same_name(files[i].name, name)) {
@@ -46,7 +54,13 @@ File *fs_find(const char *name) {
 }
 
 File *fs_create(const char *name, FileType type, int parent) {
-    if (name == NULL || name[0] == '\0' || fs_find(name) != NULL || parent < 0 || parent >= MAX_FILES || !files[parent].used || files[parent].type != DIRECTORY) return NULL;
+    if (name == NULL ||
+        name[0] == '\0' ||
+        fs_find(name) != NULL ||
+        parent < 0 ||
+        parent >= MAX_FILES ||
+        !files[parent].used ||
+        files[parent].type != DIRECTORY) return NULL;
 
     size_t length = 0;
     while (name[length] != '\0') {
@@ -64,6 +78,7 @@ File *fs_create(const char *name, FileType type, int parent) {
             files[i].used = 1;
             files[i].type = type;
             files[i].parent = parent;
+            files[parent].children[files[parent].child_count++] = i;
             return &files[i];
         }
     }
@@ -86,12 +101,25 @@ int fs_write(File *file, const char *data, size_t size) {
 
 int fs_remove(const char *name) {
     File *file = fs_find(name);
+    File *parent = files[file->parent];
     if (file == NULL) return -1;
+
+    for (size_t i = 0; i < parent->child_count; i++) {
+        if (parent->children[i] == (file - files)) {
+            for (size_t j = i; j < parent->child_count - 1; j++) {
+                parent->children[j] = parent->children[j + 1];
+            }
+            parent->child_count--;
+            break;
+        }
+    }
 
     file->name[0] = '\0';
     file->data[0] = '\0';
     file->size = 0;
     file->used = 0;
+    file->parent = -1;
+    file->child_count = 0;
     return 0;
 }
 
@@ -117,9 +145,19 @@ int fs_save(void) {
 int fs_load(void) {
     uint8_t buf[512];
 
-    if (ata_read_sector(0, buf) != 0 || *(uint32_t *)buf != FS_MAGIC) {
+    if (ata_read_sector(0, buf) != 0) return -1;
+
+    if (*(uint32_t *)buf != FS_MAGIC) {
         uint8_t *dst = (uint8_t *)files;
         for (size_t i = 0; i < sizeof(files); i++) dst[i] = 0;
+        files[0].name[0] = 'r';
+        files[0].name[1] = 'o';
+        files[0].name[2] = 'o';
+        files[0].name[3] = 't';
+        files[0].name[4] = '\0';
+        files[0].used = 1;
+        files[0].type = DIRECTORY;
+        files[0].parent = -1;
         return fs_save();      // blank disk: format it
     }
 

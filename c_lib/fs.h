@@ -104,6 +104,7 @@ int fs_remove(const char *name) {
     if (file == NULL || file->name == "root\0") return -1;
     File *parent = &files[file->parent];
 
+    // delete the file from their parent
     for (size_t i = 0; i < parent->child_count; i++) {
         if (parent->children[i] == (file - files)) {
             for (size_t j = i; j < parent->child_count - 1; j++) {
@@ -111,6 +112,13 @@ int fs_remove(const char *name) {
             }
             parent->child_count--;
             break;
+        }
+    }
+
+    // delete the children inside the directory (if it is)
+    if (file->type == DIRECTORY) {
+	for (size_t l = 0; l < file->child_count; l++) {
+	    fs_remove(files[file->children[l]].name)
         }
     }
 

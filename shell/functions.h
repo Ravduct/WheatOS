@@ -9,6 +9,7 @@ void help(const char *args) {
     sys_print("Available commands:\n");
     sys_print("help - Show this help message\n");
     sys_print("exit - Exit the shell\n");
+    sys_print("cd <dirname> - Change the current directory\n");
     sys_print("ls - List files in the current directory\n");
     sys_print("touch <filename> - Create a new file with the specified name\n");
     sys_print("cat <filename> - Show a file's contents\n");
@@ -158,6 +159,26 @@ void mkdir(const char *dirname) {
         sys_print("\n");
     } else {
         sys_print("Failed to create directory: ");
+        sys_print(dirname);
+        sys_print("\n");
+    }
+}
+
+void cd(const char *dirname) {
+    if (dirname == NULL) {
+        sys_print("Usage: cd <dirname>\n");
+        return;
+    }
+
+    // sys_fs_cd suppose to get the directory index as argument
+    int result = sys_fs_cd(dirname, cwd);
+    if (result == -1) {
+        sys_print("Directory not found: ");
+        sys_print(dirname);
+        sys_print("\n");
+    } else {
+        cwd = result;
+        sys_print("Changed directory to: ");
         sys_print(dirname);
         sys_print("\n");
     }

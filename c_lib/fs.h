@@ -8,22 +8,7 @@
 #define FS_MAGIC 0x57484541
 #define FS_SECTORS ((sizeof(files) + 511) / 512)
 
-typedef enum {
-    DIRECTORY,
-    FILE
-} FileType;
-
-typedef struct {
-    char name[NAME_SIZE];
-    char data[DATA_SIZE];
-    size_t size;
-    int used;
-    FileType type;
-    uint32_t child_count;
-    int children[MAX_FILES];
-    int parent;
-} File;
-
+// The main file table, stored in memory and on disk. Right now, its only in kernel memory, but it will be saved to disk later.
 static File files[MAX_FILES] = {
     [0] = {
         .name = "root\0",
@@ -33,6 +18,7 @@ static File files[MAX_FILES] = {
     }
 };
 
+// Helper function to compare two strings for equality
 static int same_name(const char *a, const char *b) {
     while (*a && *b && *a == *b) {
         a++;
@@ -101,7 +87,7 @@ int fs_write(File *file, const char *data, size_t size) {
 
 int fs_remove(const char *name) {
     File *file = fs_find(name);
-    if (file == NULL || file->name == "root\0") return -1;
+    if (file == NULL || file == &files[0]) return -1;
     File *parent = &files[file->parent];
 
     // delete the file from their parent
@@ -117,8 +103,8 @@ int fs_remove(const char *name) {
 
     // delete the children inside the directory (if it is)
     if (file->type == DIRECTORY) {
-	for (size_t l = 0; l < file->child_count; l++) {
-	    fs_remove(files[file->children[l]].name)
+        while (file->child_count > 0) {
+            fs_remove(files[file->children[0]].name);
         }
     }
 

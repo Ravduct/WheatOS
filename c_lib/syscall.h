@@ -12,7 +12,6 @@
 
 extern uint64_t user_code_base;
 extern uint64_t user_stack_base;
-extern int cwd;
 
 static int user_addr_ok(uint64_t addr) {
     if (user_code_base && addr >= user_code_base && addr < user_code_base + page_size) {
@@ -98,6 +97,16 @@ uint64_t syscall_handler_c(uint64_t num, uint64_t arg) {
         print("\n");
         return 0;
     }
+    case 11:
+        fs_cd_request cd_request = *(const fs_cd_request *)arg;
+        if (!user_string_ok((uint64_t)cd_request.name)) return (uint64_t)-1;
+        if (same_name((const char *)cd_request.name, "..") && cd_request.cwd != 0) {
+            return files[cd_request.cwd].parent;
+        }
+
+        File *file = fs_find((const char *)cd_request.name);
+        if (file == NULL || file->type != DIRECTORY) return (uint64_t)-1;
+        return file - files;
     default:
         return (uint64_t)-1;
     }

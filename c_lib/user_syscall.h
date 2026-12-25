@@ -3,7 +3,7 @@
 
 #include <stdint.h>
 #include "fs_api.h"
-#include "fs.h"
+
 
 static inline void sys_print(const char *s) {
     __asm__ volatile ("int $0x80" : : "a"(1), "b"(s) : "memory");
@@ -54,6 +54,11 @@ static inline int sys_fs_list(int cwd) {
 
 static inline int sys_fs_cat(const char *name) {
     return sys_fs_call(10, name);
+}
+
+static inline int sys_fs_cd(const char *name, int cwd) {
+    fs_cd_request request = {name, cwd};
+    return sys_fs_call(11, &request);
 }
 
 #endif

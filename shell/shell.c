@@ -42,7 +42,8 @@ void shell() {
         {"write", write},
         {"rm", rm},
         {"echo", echo},
-        {"mkdir", mkdir} // Using touch for mkdir as well, with type DIRECTORY
+        {"mkdir", mkdir}, // Using touch for mkdir as well, with type DIRECTORY
+        {"cd", cd}
     };
 
     sys_print("Welcome to WheatOS!\n");

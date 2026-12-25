@@ -2,6 +2,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include "functions.h"
+#include "../c_lib/user_syscall.h"
 
 typedef void (*command_func)(const char *args);
 
@@ -48,7 +49,7 @@ void shell() {
 
     sys_print("Welcome to WheatOS!\n");
     while (1) {
-        sys_print(files[cwd].name);
+        sys_fs_print_cwd_path(cwd);
         sys_print("> ");
         char command[80];
         unsigned int length = 0;

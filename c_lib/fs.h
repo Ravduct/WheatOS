@@ -4,6 +4,7 @@
 #include <stddef.h>
 #include "ata.h"
 #include "fs_api.h"
+#include "print.h"
 
 #define FS_MAGIC 0x57484541
 #define FS_SECTORS ((sizeof(files) + 511) / 512)
@@ -165,6 +166,11 @@ int fs_load(void) {
         for (size_t i = 0; i < n; i++) dst[offset + i] = buf[i];
     }
     return 0;
+}
+
+void fs_print_path(int cwd) {
+    char path[NAME_SIZE * MAX_FILES];
+    path[0] = '\0';
 }
 
 #endif // FS_H

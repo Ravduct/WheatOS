@@ -178,9 +178,6 @@ void cd(const char *dirname) {
         sys_print("\n");
     } else {
         cwd = result;
-        sys_print("Changed directory to: ");
-        sys_print(dirname);
-        sys_print("\n");
     }
 }
 #endif

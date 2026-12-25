@@ -107,6 +107,8 @@ uint64_t syscall_handler_c(uint64_t num, uint64_t arg) {
         File *file = fs_find((const char *)cd_request.name);
         if (file == NULL || file->type != DIRECTORY) return (uint64_t)-1;
         return file - files;
+    case 12:
+        return fs_get_cwd();
     default:
         return (uint64_t)-1;
     }

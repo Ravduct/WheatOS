@@ -8,7 +8,7 @@
 #define FS_MAGIC 0x57484541
 #define FS_SECTORS ((sizeof(files) + 511) / 512)
 
-// The main file table, stored in memory and on disk. Right now, its only in kernel memory, but it will be saved to disk later.
+// The main file table, stored in memory and on disk. This only locate in kernel memory, and is not directly accessible by user programs. User programs can access files through syscalls.
 static File files[MAX_FILES] = {
     [0] = {
         .name = "root\0",

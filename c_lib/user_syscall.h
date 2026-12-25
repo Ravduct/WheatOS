@@ -61,4 +61,8 @@ static inline int sys_fs_cd(const char *name, int cwd) {
     return sys_fs_call(11, &request);
 }
 
+static inline int sys_fs_get_cwd(void) {
+    return sys_fs_call(12, 0);
+}
+
 #endif

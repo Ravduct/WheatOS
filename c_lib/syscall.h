@@ -108,7 +108,7 @@ uint64_t syscall_handler_c(uint64_t num, uint64_t arg) {
         if (file == NULL || file->type != DIRECTORY) return (uint64_t)-1;
         return file - files;
     case 12:
-        fs_print_path(arg);
+        fs_print_path_support(arg);
         return 0;
     default:
         return (uint64_t)-1;

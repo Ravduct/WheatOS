@@ -168,9 +168,14 @@ int fs_load(void) {
     return 0;
 }
 
-void fs_print_path(int cwd) {
-    char path[NAME_SIZE * MAX_FILES];
-    path[0] = '\0';
+// A function that print the path to the cwd
+void fs_print_path_support(int cwd) {
+    if (cwd != 0) {
+	fs_print_path_support(files[cwd].parent);
+    }
+    print(files[cwd].name);
+    print('/');
+    return 0;
 }
 
 #endif // FS_H

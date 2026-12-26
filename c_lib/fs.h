@@ -168,14 +168,14 @@ int fs_load(void) {
     return 0;
 }
 
-// A function that print the path to the cwd
+// A function that print the path to the cwd (bug found here)
 void fs_print_path_support(int cwd) {
     if (cwd != 0) {
 	fs_print_path_support(files[cwd].parent);
+    print("/");
     }
     print(files[cwd].name);
-    print("/");
-    return 0;
+    return;
 }
 
 #endif // FS_H

@@ -174,7 +174,7 @@ void fs_print_path_support(int cwd) {
 	fs_print_path_support(files[cwd].parent);
     }
     print(files[cwd].name);
-    print('/');
+    print("/");
     return 0;
 }
 

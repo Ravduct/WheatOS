@@ -48,15 +48,8 @@ static const char keymap_uppercase[] = {
 };
 
 void move_cursor(char direction) {
+    volatile uint16_t * where = (volatile uint16_t *)0xB8000 + (y * 80 + x);
     switch (direction) {
-        case 'U':
-            if (y <= 0) scroll(0);
-            if (y > 0) y--;
-            break;
-        case 'D':
-            if (y >= 24) scroll(1);
-            if (y < 24) y++;
-            break;
         case 'L':
             if (x > 0) {
                 x--;
@@ -103,6 +96,7 @@ char keyboard_to_ascii(uint8_t scancode) {
 
 void keyboard_handler(uint64_t vector) {
     uint8_t scancode = inb(0x60);
+    char c;
 
     if (scancode == 0xE0) {
         is_extended = true;
@@ -115,24 +109,24 @@ void keyboard_handler(uint64_t vector) {
         if (!(scancode & 0x80)) {
             switch (scancode) {
                 case 0x48:
-                    move_cursor('U');
+                    c = (char)0x11; //up
                     break;
                 case 0x50:
-                    move_cursor('D');
+                    c = (char)0x12; //down
                     break;
                 case 0x4B:
-                    move_cursor('L');
+                    c = (char)0x13; //left
                     break;
                 case 0x4D:
-                    move_cursor('R');
+                    c = (char)0x14; //right
                     break;
             }
         }
     } else {
-        char c = keyboard_to_ascii(scancode);
-        if (c != 0) {
-            kbd_push(c);
-        }
+        c = keyboard_to_ascii(scancode);
+    }
+    if (c != 0) {
+        kbd_push(c);
     }
 }
 

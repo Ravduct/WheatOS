@@ -65,4 +65,8 @@ static inline int sys_fs_print_cwd_path(int cwd) {
     return sys_fs_call(12, (const void *)(uintptr_t)cwd);
 }
 
+static inline int sys_move_cursor(char direction) {
+    return sys_fs_call(13, (const void *)(uintptr_t)direction);
+}
+
 #endif

@@ -110,6 +110,9 @@ uint64_t syscall_handler_c(uint64_t num, uint64_t arg) {
     case 12:
         fs_print_path_support(arg);
         return 0;
+    case 13:
+        move_cursor((char)arg);
+        return 0;
     default:
         return (uint64_t)-1;
     }

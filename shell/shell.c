@@ -2,7 +2,6 @@
 #include <stddef.h>
 #include <stdint.h>
 #include "functions.h"
-#include "../c_lib/user_syscall.h"
 
 typedef void (*command_func)(const char *args);
 
@@ -52,23 +51,53 @@ void shell() {
         sys_fs_print_cwd_path(cwd);
         sys_print("> ");
         char command[80];
+        unsigned int cursor_position = 0;
         unsigned int length = 0;
 
         while (1) {
             char c = sys_read();
+            bool arrow = false;
             if (c == '\n' || c == '\r') {
                 sys_print("\n");
                 break;
             }
             if (c == '\b' || c == 127) {
                 if (length > 0) {
+                    if (cursor_position == length) cursor_position--;
                     length--;
                     sys_print("\b \b");
                 }
                 continue;
             }
-            if (length < sizeof(command) - 1) {
+            if (c == (char)0x11) { // up arrow key
+                
+                arrow = true;
+                continue;
+            }
+            if (c == (char)0x12) { // down arrow key
+                // Handle Down arrow key
+                arrow = true;
+                continue;
+            }
+            if (c == (char)0x13) { // left arrow key
+                if (cursor_position > 0) {
+                    sys_move_cursor('L');
+                    cursor_position--;
+                }
+                arrow = true;
+                continue;
+            }
+            if (c == (char)0x14) { // right arrow key
+                if (cursor_position < length) {
+                    sys_move_cursor('R');
+                    cursor_position++;
+                }
+                arrow = true;
+                continue;
+            }
+            if (length < sizeof(command) - 1 && !arrow) {
                 command[length++] = c;
+                cursor_position++;
                 char echo[2] = {c, '\0'};
                 sys_print(echo);
             }

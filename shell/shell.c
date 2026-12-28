@@ -30,6 +30,10 @@ static command_func find_command(const command_entry *command_list, size_t list_
     return NULL;
 
 }
+
+char* sentence_insert(char sentence[], int pos, char symbol) {
+    
+}
 int cwd = 0; // Current working directory index, starting at root (index 0)
 
 void shell() {
@@ -56,27 +60,35 @@ void shell() {
 
         while (1) {
             char c = sys_read();
-            bool arrow = false;
             if (c == '\n' || c == '\r') {
                 sys_print("\n");
                 break;
             }
             if (c == '\b' || c == 127) {
-                if (length > 0) {
-                    if (cursor_position == length) cursor_position--;
+                if (cursor_position > 0) {
+                    cursor_position--;
                     length--;
+                    for (int i = cursor_position; i < length; i++) {
+                        command[i] = command[i + 1];
+                    }
                     sys_print("\b \b");
+                    int left_shift = 0;
+                    for (int i = cursor_position; i < length; i++) {
+                        char echo[2] = {command[i], '\0'};
+                        sys_print(echo);
+                        left_shift++;
+                    }
+                    sys_print(" ");
+                    for (left_shift; left_shift > -1; left_shift--) sys_move_cursor('L');
                 }
                 continue;
             }
             if (c == (char)0x11) { // up arrow key
                 
-                arrow = true;
                 continue;
             }
             if (c == (char)0x12) { // down arrow key
                 // Handle Down arrow key
-                arrow = true;
                 continue;
             }
             if (c == (char)0x13) { // left arrow key
@@ -84,7 +96,6 @@ void shell() {
                     sys_move_cursor('L');
                     cursor_position--;
                 }
-                arrow = true;
                 continue;
             }
             if (c == (char)0x14) { // right arrow key
@@ -92,14 +103,20 @@ void shell() {
                     sys_move_cursor('R');
                     cursor_position++;
                 }
-                arrow = true;
                 continue;
             }
-            if (length < sizeof(command) - 1 && !arrow) {
-                command[length++] = c;
+            if (length < sizeof(command) - 1) {
+                for (int i = length; i > cursor_position; i--) command[i] = command[i - 1];
+                length++;
+                command[cursor_position] = c;
+                int left_shift = 0;
+                for (int i = cursor_position; i < length; i++) {
+                    char echo[2] = {command[i], '\0'};
+                    sys_print(echo);
+                    left_shift++;
+                }
+                for (left_shift; left_shift > 1; left_shift--) sys_move_cursor('L');
                 cursor_position++;
-                char echo[2] = {c, '\0'};
-                sys_print(echo);
             }
         }
 

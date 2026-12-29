@@ -2,6 +2,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include "functions.h"
+#include "../c_lib/string.h"
 
 typedef void (*command_func)(const char *args);
 
@@ -31,10 +32,9 @@ static command_func find_command(const command_entry *command_list, size_t list_
 
 }
 
-char* sentence_insert(char sentence[], int pos, char symbol) {
-    
-}
 int cwd = 0; // Current working directory index, starting at root (index 0)
+char command_history[64][80]; // Contain previous commands
+uint32_t command_history_counter = 0; // Show how many commands are in the command_history
 
 void shell() {
     const command_entry command_list[] = {
@@ -57,11 +57,22 @@ void shell() {
         char command[80];
         unsigned int cursor_position = 0;
         unsigned int length = 0;
+        uint32_t command_history_pointer = 0;
+        command[length] = '\0';
 
         while (1) {
             char c = sys_read();
             if (c == '\n' || c == '\r') {
+                copy_string(command_history[0], command);
+                if (length > 0) {
+                    for (int i = 63; i > 0; i--) {
+                        copy_string(command_history[i], command_history[i - 1]);
+                    }
+                    if (command_history_counter < 63) command_history_counter++;
+                }
                 sys_print("\n");
+                command_history_pointer = 0;
+                command[length] = '\0';
                 break;
             }
             if (c == '\b' || c == 127) {
@@ -81,14 +92,35 @@ void shell() {
                     sys_print(" ");
                     for (left_shift; left_shift > -1; left_shift--) sys_move_cursor('L');
                 }
+                command[length] = '\0';
                 continue;
             }
             if (c == (char)0x11) { // up arrow key
-                
+                if (!(command_history_pointer < command_history_counter)) continue;
+                copy_string(command_history[command_history_pointer], command);
+                for (int i = cursor_position; command[i] != '\0'; i++) sys_move_cursor('R');
+                for (int i = 0; i < length; i++) {
+                    sys_print("\b \b");
+                }
+                command_history_pointer++;
+                copy_string(command, command_history[command_history_pointer]);
+                length = get_length(command_history[command_history_pointer]);
+                command[length] = '\0';
+                cursor_position = length;
+                sys_print(command);
                 continue;
             }
             if (c == (char)0x12) { // down arrow key
-                // Handle Down arrow key
+                if (command_history_pointer == 0) continue;
+                copy_string(command_history[command_history_pointer], command);
+                for (int i = cursor_position; command[i] != '\0'; i++) sys_move_cursor('R');
+                for (int i = 0; i < length; i++) sys_print("\b \b");
+                command_history_pointer--;
+                copy_string(command, command_history[command_history_pointer]);
+                length = get_length(command);
+                command[length] = '\0';
+                cursor_position = length;
+                sys_print(command);
                 continue;
             }
             if (c == (char)0x13) { // left arrow key
@@ -118,9 +150,8 @@ void shell() {
                 for (left_shift; left_shift > 1; left_shift--) sys_move_cursor('L');
                 cursor_position++;
             }
+            command[length] = '\0';
         }
-
-        command[length] = '\0';
 
         char *args = command;
         while (*args && *args != ' ') {

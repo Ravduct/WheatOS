@@ -96,7 +96,7 @@ char keyboard_to_ascii(uint8_t scancode) {
 
 void keyboard_handler(uint64_t vector) {
     uint8_t scancode = inb(0x60);
-    char c;
+    char c = 0;
 
     if (scancode == 0xE0) {
         is_extended = true;

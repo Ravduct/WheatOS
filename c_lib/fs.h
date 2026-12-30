@@ -10,13 +10,18 @@
 #define FS_SECTORS ((sizeof(files) + 511) / 512)
 
 // The main file table, stored in memory and on disk. This only locate in kernel memory, and is not directly accessible by user programs. User programs can access files through syscalls.
-static File files[MAX_FILES] = {
-    [0] = {
-        .name = "root\0",
-        .used = 1,
-        .type = DIRECTORY,
-        .parent = -1
-    }
+static File files[MAX_FILES];
+
+static uint16_t fat[TOTAL_BLOCKS];
+static Superblock superblock = {
+    .magic = FS_MAGIC,
+    .version = 1,
+    .block_size = 512,
+    .total_blocks = TOTAL_BLOCKS,
+    .max_files = MAX_FILES,
+    .fat_start = 1,
+    .metadata_start = 9,
+    .data_start = MAX_FILES/8 // need update
 };
 
 // Helper function to compare two strings for equality

@@ -5,24 +5,41 @@
 #include "ata.h"
 #include "fs_api.h"
 #include "print.h"
+#include "heap.h"
 
 #define FS_MAGIC 0x57484541
 #define FS_SECTORS ((sizeof(files) + 511) / 512)
+#define sector_needed(bytes) (((bytes) + BLOCK_SIZE - 1) / BLOCK_SIZE)
 
 // The main file table, stored in memory and on disk. This only locate in kernel memory, and is not directly accessible by user programs. User programs can access files through syscalls.
 static File files[MAX_FILES];
+static uint16_t *fat;
+static Superblock superblock;
 
-static uint16_t fat[TOTAL_BLOCKS];
-static Superblock superblock = {
-    .magic = FS_MAGIC,
-    .version = 1,
-    .block_size = 512,
-    .total_blocks = TOTAL_BLOCKS,
-    .max_files = MAX_FILES,
-    .fat_start = 1,
-    .metadata_start = 9,
-    .data_start = MAX_FILES/8 // need update
-};
+#define FAT_START 1
+#define FAT_SECTORS sector_needed(sizeof(fat))
+
+#define METADATA_START (FAT_START + FAT_SECTORS)
+#define METADATA_SECTORS sector_needed(sizeof(files))
+
+#define DATA_START (METADATA_START + METADATA_SECTORS)
+
+int init_superblock() {
+    superblock.total_blocks = ata_get_sector_count();
+    if (superblock.total_blocks == 0 || superblock.total_blocks > TOTAL_BLOCKS) return -1;
+    
+    uint32_t fat_sectors = sector_needed(superblock.total_blocks * sizeof(uint16_t));
+
+    superblock.magic = FS_MAGIC;
+    superblock.version = 1;
+    superblock.block_size = BLOCK_SIZE;
+    superblock.max_files = MAX_FILES;
+    superblock.fat_start = FAT_START;
+    superblock.metadata_start = superblock.fat_start + fat_sectors;
+    superblock.data_start = superblock.metadata_start + METADATA_SECTORS;
+}
+
+int init_superblock();
 
 // Helper function to compare two strings for equality
 static int same_name(const char *a, const char *b) {
@@ -31,6 +48,31 @@ static int same_name(const char *a, const char *b) {
         b++;
     }
     return *a == *b;
+}
+
+void fat_init() {
+    for (uint32_t i = 0; i < superblock.total_blocks; i++) {
+        if (i < DATA_START) fat[i] = RESERVED_BLOCK;
+        else fat[i] = FREE_BLOCK;
+    }
+}
+
+uint16_t fat_alloc() {
+    for (uint16_t i = superblock.data_start; i < superblock.total_blocks; i++) {
+        if (fat[i] == FREE_BLOCK) {
+            fat[i] = END_BLOCK;
+            return i;
+        }
+    }
+    return END_BLOCK;
+}
+
+void fat_free_chain(uint16_t block) {
+    while (block >= superblock.data_start && block < superblock.total_blocks) {
+        uint16_t next_block = fat[block];
+        fat[block] = FREE_BLOCK;
+        block = next_block;
+    }
 }
 
 File *fs_find(const char *name) {

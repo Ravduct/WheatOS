@@ -113,4 +113,19 @@ static inline int ata_write_sector(uint32_t lba, const void *buf) {
     return ata_wait_not_busy();
 }
 
+static uint32_t ata_get_sector_count() {
+    uint16_t identify[256];
+    outb(ATA_REG_DRIVE, 0xB0);
+
+    outb(ATA_REG_SECTOR_COUNT, 0);
+    outb(ATA_REG_LBA_LOW, 0);
+    outb(ATA_REG_LBA_MID, 0);
+    outb(ATA_REG_LBA_HIGH, 0);
+
+    outb(ATA_REG_COMMAND, 0xEC);
+    if (ata_wait() != 0) return 0;
+    for (int i = 0; i < 256; i++) identify[i] = inw(ATA_REG_DATA);
+    return ((uint32_t)identify[61] << 16) | identify[60];
+}
+
 #endif

@@ -9,7 +9,7 @@
 #define BLOCK_SIZE 512
 
 #define FREE_BLOCK 0x0000
-#define END_BLOCK  0xFFFF
+#define END_BLOCK 0xFFFF
 #define RESERVED_BLOCK 0xFFFE
 
 #include <stddef.h>

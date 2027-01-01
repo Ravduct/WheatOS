@@ -37,9 +37,15 @@ int init_superblock() {
     superblock.fat_start = FAT_START;
     superblock.metadata_start = superblock.fat_start + fat_sectors;
     superblock.data_start = superblock.metadata_start + METADATA_SECTORS;
-}
 
-int init_superblock();
+    if (superblock.data_start >= superblock.total_blocks) return -1;
+
+    fat = kmalloc(superblock.total_blocks * sizeof(uint16_t));
+
+    if (fat == NULL) return -1;
+
+    return 0;
+}
 
 // Helper function to compare two strings for equality
 static int same_name(const char *a, const char *b) {
@@ -52,7 +58,7 @@ static int same_name(const char *a, const char *b) {
 
 void fat_init() {
     for (uint32_t i = 0; i < superblock.total_blocks; i++) {
-        if (i < DATA_START) fat[i] = RESERVED_BLOCK;
+        if (i < superblock.data_start) fat[i] = RESERVED_BLOCK;
         else fat[i] = FREE_BLOCK;
     }
 }
@@ -165,6 +171,27 @@ int fs_remove(const char *name) {
     return 0;
 }
 
+int fs_write_sectors(uint32_t start, const void *data, size_t size) {
+    uint8_t buf[BLOCK_SIZE];
+    const uint8_t *scr = data;
+
+    size_t sectors = sector_needed(size);
+
+    if (start >= superblock.total_blocks || sectors > superblock.total_blocks - start) return -1;
+
+    for (size_t s = 0; s < sectors; s++) {
+        size_t offset = s * BLOCK_SIZE;
+        size_t n = size - offset;
+
+        if (n > BLOCK_SIZE) n = BLOCK_SIZE;
+
+        for (size_t i = 0; i < BLOCK_SIZE; i++) buf[i] = (i < n) ? scr[offset + i] : 0;
+
+        if (ata_write_sector(start + s, buf) != 0) return -1;
+    }
+    return 0;
+}
+
 int fs_save(void) {
     uint8_t buf[512];
 
@@ -181,6 +208,22 @@ int fs_save(void) {
         for (size_t i = 0; i < 512; i++) buf[i] = (i < n) ? src[offset + i] : 0;
         if (ata_write_sector(1 + s, buf) != 0) return -1;
     }
+    return 0;
+}
+
+int fs_format() {
+    if (init_superblock() != 0) return -1;
+    fat_init();
+
+    for (int i = 0; i < superblock.max_files; i++) files[i] = (File){0};
+    
+    files[0] = (File){
+        .name = "root",
+        .used = 1,
+        .type = DIRECTORY,
+        .parent = -1,
+        .first_block = END_BLOCK
+    };
     return 0;
 }
 

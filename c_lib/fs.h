@@ -192,22 +192,32 @@ int fs_write_sectors(uint32_t start, const void *data, size_t size) {
     return 0;
 }
 
-int fs_save(void) {
-    uint8_t buf[512];
+int fs_read_sectors(uint32_t start, void *data, size_t size) {
+    uint8_t buf[BLOCK_SIZE];
+    uint8_t *scr = data;
 
-    for (int i = 0; i < 512; i++) buf[i] = 0;
-    *(uint32_t *)buf = FS_MAGIC;
-    if (ata_write_sector(0, buf) != 0) return -1;
+    size_t sectors = sector_needed(size);
 
-    const uint8_t *src = (const uint8_t *)files;
-    for (size_t s = 0; s < FS_SECTORS; s++) {
-        size_t offset = s * 512;
-        size_t n = sizeof(files) - offset;
-        if (n > 512) n = 512;
+    if (start >= superblock.total_blocks || sectors > superblock.total_blocks - start) return -1;
 
-        for (size_t i = 0; i < 512; i++) buf[i] = (i < n) ? src[offset + i] : 0;
-        if (ata_write_sector(1 + s, buf) != 0) return -1;
+    for (size_t s = 0; s < sectors; s++) {
+        size_t offset = s * BLOCK_SIZE;
+        
+        size_t n = size - offset;
+
+        if (n > BLOCK_SIZE) n = BLOCK_SIZE;
+
+        if (ata_read_sector(start + s, buf) != 0) return -1;
+
+        for (size_t i = 0; i < n; i++) scr[offset + i] = buf[i];
     }
+    return 0;
+}
+
+int fs_save(void) {
+    if (fs_write_sectors(0, &superblock, sizeof(superblock)) != 0) return -1;
+    if (fs_write_sectors(superblock.fat_start, fat, superblock.total_blocks * sizeof(fat[0])) != 0) return -1;
+    if (fs_write_sectors(superblock.metadata_start, files, superblock.max_files * sizeof(files[0])) != 0) return -1;
     return 0;
 }
 
@@ -224,36 +234,46 @@ int fs_format() {
         .parent = -1,
         .first_block = END_BLOCK
     };
-    return 0;
+    return fs_save();
 }
 
-int fs_load(void) {
-    uint8_t buf[512];
-
+int fs_load() {
+    uint8_t buf[BLOCK_SIZE];
     if (ata_read_sector(0, buf) != 0) return -1;
-
-    if (*(uint32_t *)buf != FS_MAGIC) {
-        uint8_t *dst = (uint8_t *)files;
-        for (size_t i = 0; i < sizeof(files); i++) dst[i] = 0;
-        files[0].name[0] = 'r';
-        files[0].name[1] = 'o';
-        files[0].name[2] = 'o';
-        files[0].name[3] = 't';
-        files[0].name[4] = '\0';
-        files[0].used = 1;
-        files[0].type = DIRECTORY;
-        files[0].parent = -1;
-        return fs_save();      // blank disk: format it
+    uint8_t *dst = (uint8_t *)&superblock; // address of superblock
+    for (size_t i = 0; i < sizeof(superblock); i++) {
+        dst[i] = buf[i];
     }
 
-    uint8_t *dst = (uint8_t *)files;
-    for (size_t s = 0; s < FS_SECTORS; s++) {
-        size_t offset = s * 512;
-        size_t n = sizeof(files) - offset;
-        if (n > 512) n = 512;
+    uint32_t fat_sectors = sector_needed(superblock.total_blocks * sizeof(fat[0]));
+    uint32_t metadata_sectors = sector_needed(superblock.max_files * sizeof(files[0]));
 
-        if (ata_read_sector(1 + s, buf) != 0) return -1;
-        for (size_t i = 0; i < n; i++) dst[offset + i] = buf[i];
+    if (superblock.magic != FS_MAGIC) return -1;
+    if (superblock.version != 1) return -1;
+    if (superblock.block_size != BLOCK_SIZE) return -1;
+    if (superblock.total_blocks == 0 || superblock.total_blocks > TOTAL_BLOCKS || superblock.total_blocks > ata_get_sector_count()) return -1;
+    if (superblock.max_files == 0 || superblock.max_files > MAX_FILES) return -1;
+
+    if (superblock.fat_start != 1) return -1;
+
+    if (superblock.metadata_start != superblock.fat_start + fat_sectors) return -1;
+
+    if (superblock.data_start != superblock.metadata_start + metadata_sectors) return -1;
+
+    if (superblock.data_start >= superblock.total_blocks) return -1;
+
+    fat = kmalloc(superblock.total_blocks * sizeof(fat[0]));
+    if (fat == NULL) return -1;
+
+    if (fs_read_sectors(superblock.fat_start, fat, superblock.total_blocks * sizeof(fat[0])) != 0) {
+        kfree(fat);
+        fat = NULL;
+        return -1;
+    }
+    if (fs_read_sectors(superblock.metadata_start, files, superblock.max_files * sizeof(files[0])) != 0) {
+        kfree(fat);
+        fat = NULL;
+        return -1;
     }
     return 0;
 }
